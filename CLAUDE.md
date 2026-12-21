@@ -44,7 +44,7 @@ Scroll: whileInView + viewport={{ once: true }}
 Hover: Tailwind transition-* + duration-*
 
 ## Data
-Projects: license-cleanup-agent | saas-license-monitor | sox-access-review-controls | saas-renewal-operations
+Projects: license-cleanup-agent | intake-triage-workbench | saas-license-monitor | sox-access-review-controls | saas-renewal-operations
 
 ## Design Collaboration
 - Act as a professional web designer collaborating with the user

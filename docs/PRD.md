@@ -18,6 +18,7 @@ Personal portfolio website for Mahdeen Reza — a Systems Governance Analyst spe
 
 ### Case Study Pages (/projects/[slug])
 - `/projects/license-cleanup-agent`
+- `/projects/intake-triage-workbench`
 - `/projects/saas-license-monitor`
 - `/projects/sox-access-review-controls`
 - `/projects/saas-renewal-operations`
@@ -31,9 +32,10 @@ Each has: back link, title, metadata bar, content sections with placeholder text
 | # | Name | Description | Tags | GitHub | Demo |
 |---|------|-------------|------|--------|------|
 | 01 | License Clean-Up Agent | AI-powered internal tool automating Salesforce license analysis across 5 instances | AI, TypeScript, React, Full-stack | github.com/mahdeen-reza/license-cleanup-agent-demo | TBD |
-| 02 | SaaS License Monitor | BigQuery + Looker pipeline replacing manual tracking with automated capacity alerting | BigQuery, Looker, SQL, Fivetran | github.com/mahdeen-reza/saas-license-monitor | mahdeen-reza.github.io/saas-license-monitor |
-| 03 | SOX Access Review Controls | Audit infrastructure for SOX ITGC compliance with cell-level edit tracking | Compliance, Google Apps Script, SOX | github.com/mahdeen-reza/systems-governance-toolkit | — |
-| 04 | SaaS Renewal Operations | End-to-end process architecture across a 60+ system portfolio | Process Design, Operations, Governance | — | — |
+| 02 | Intake Triage Workbench | Request intake portal and PM triage workbench replacing a Google Form and spreadsheet | TypeScript, React, PostgreSQL, Full-stack | github.com/mahdeen-reza/intake-triage-workbench | — |
+| 03 | SaaS License Monitor | BigQuery + Looker pipeline replacing manual tracking with automated capacity alerting | BigQuery, Looker, SQL, Fivetran | github.com/mahdeen-reza/saas-license-monitor | mahdeen-reza.github.io/saas-license-monitor |
+| 04 | SOX Access Review Controls | Audit infrastructure for SOX ITGC compliance with cell-level edit tracking | Compliance, Google Apps Script, SOX | github.com/mahdeen-reza/systems-governance-toolkit | — |
+| 05 | SaaS Renewal Operations | End-to-end process architecture across a 60+ system portfolio | Process Design, Operations, Governance | — | — |
 
 ---
 

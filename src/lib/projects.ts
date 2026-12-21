@@ -240,6 +240,172 @@ Beyond that: automated data loading from platform APIs (removing the manual CSV 
   },
   {
     number: "02",
+    name: "Intake Triage Workbench",
+    slug: "intake-triage-workbench",
+    description:
+      "Request intake portal and PM triage workbench replacing a Google Form and spreadsheet.",
+    tags: ["TypeScript", "Express 5", "React 19", "PostgreSQL", "Prisma"],
+    github: "https://github.com/mahdeen-reza/intake-triage-workbench",
+    featured: true,
+    impact: "Replaced a Google Form and spreadsheet with one intake portal — ~280 legacy requests migrated, every PM decision audited",
+    cardTags: ["Vibe-Coded", "Claude Code", "TypeScript", "React 19", "PostgreSQL"],
+    screenshot: "/projects/intake-triage-workbench.png",
+    builtWith: "Claude Code",
+    techStackFooter: "Vibe-coded with Claude Code",
+    role: "Hackathon team member — product spec through deployment",
+    status: "Prototype — handed over for hardening",
+    lastUpdated: "December 2026",
+    techStack: [
+      "TypeScript",
+      "Node.js",
+      "Express 5",
+      "React 19",
+      "Vite",
+      "Tailwind CSS 4",
+      "TanStack Query",
+      "PostgreSQL 16",
+      "Prisma ORM",
+      "pg-boss",
+      "Anthropic Claude API",
+      "Vitest",
+      "Docker",
+    ],
+    fileTree: `src/
+├── server/
+│   ├── auth/
+│   ├── submit/
+│   ├── board/
+│   ├── triage/
+│   ├── requests/
+│   ├── ai/
+│   ├── admin/
+│   └── dashboard/
+├── lib/
+│   ├── ai/
+│   └── schema/
+├── web/
+│   ├── routes/
+│   └── components/
+└── server.ts
+prisma/
+└── schema.prisma
+tests/
+├── unit/
+└── api/`,
+    sections: [
+      {
+        heading: "The Problem",
+        body: `Requests for internal systems work came in through a Google Form and landed in a wide spreadsheet. Each submission spread its objective, business case, current and desired state, scope, risks and impacted teams across separate narrative columns. Product managers read and reconciled every row by hand before they could decide anything.
+
+The data itself was inconsistent. Most rows had no preferred timing and no function, and the timing that did exist mixed dates, quarters and "ASAP." Titles were missing more often than not. Triage meant interpreting each row before judging it.
+
+Employees had no visibility either. Once a request was submitted, it disappeared into the sheet. Nobody could see what had already been asked for, so the same idea arrived more than once, and the team had to spot overlap manually. There was no record of who changed what, or why a request moved.`,
+      },
+      {
+        heading: "My Role",
+        body: `This was a 48-hour hackathon project built by a four-person team, then carried phase by phase into a tested, documented prototype. I worked across the whole lifecycle -- from turning the product summary into a build spec and data standard, through building and testing the application, to getting it deployed on the internal platform.
+
+The product decisions -- what PMs control, what employees can see, what AI is allowed to do -- came from the product managers who would use it. My job was to encode those rules precisely enough that the system enforced them on its own, rather than relying on people to remember them.
+
+Like my other recent work, the application was vibe-coded with Claude Code. The specification, data model, business rules and privacy boundaries were defined up front in planning documents; Claude Code translated that specification into working code, phase by phase, with every phase gated on lint, typecheck and tests.`,
+      },
+      {
+        heading: "Approach",
+        body: `Before writing code, the team wrote down what the system had to be:
+
+- **Product summary** -- the PMs' view of scope: submit, discover and upvote; triage from one workbench; PMs decide
+- **Build spec** -- screens, status machine, roles, publishing rules, and an explicit list of what was out of scope
+- **Data standard** -- every field, picklist and value, including how blank and ambiguous legacy values map to "Unknown" instead of a guess
+- **Decisions log** -- every non-obvious choice recorded with context and consequences, so the next person could see why
+- **CLAUDE.md** -- the non-negotiable rules (PMs decide, AI never guesses, privacy by allowlist, immutable originals), auto-loaded by Claude Code every session
+
+The build ran in numbered phases: compliance and decisions, skeleton and deployment, data model and legacy import, submit flow, request board, PM review queue, AI layer, then reports and admin. Each phase started with a short plan and ended with an exit-gate checklist -- lint, format, typecheck, tests, updated docs -- before the next one began.
+
+The guiding principle was the same one I use for governance tooling generally: the system should make the right thing the default and the wrong thing impossible, not just discouraged. Votes can't reorder the queue. AI can't set a field. An employee-facing endpoint can't return a private answer, because it never selects one.`,
+      },
+      {
+        heading: "Architecture",
+        body: `![Architecture](/projects/intake-triage-workbench-architecture.svg)
+
+A single container serves a React SPA and an Express 5 API, with PostgreSQL behind it. There is no login screen: the app sits behind the company SSO proxy, which passes the signed-in email in a header. Users are created on first visit as Employees; admins grant PM access from the console.
+
+### Three Audiences, One Data Model
+
+Employees submit requests and browse the request board. PMs work the review queue. Admins manage access, picklists, planning cycles, AI settings and the audit log. Every route, server action and query goes through a single \`authorize(user, action, resource)\` check -- including the AI's related-request suggestions, so a suggestion can never surface a request the viewer isn't allowed to see.
+
+### Submit
+
+A new request starts with a search of existing ideas (Postgres full-text plus trigram similarity), so a matching request can be upvoted instead of duplicated. Only if nothing matches does the short structured form open. Problem, desired outcome and expected benefit can each be marked private. The submitter's answers are stored once in \`request_original\` and never overwritten.
+
+### Request Board
+
+Published requests appear on a board grouped by status, with search, filters and one active upvote per person per request (a unique key, written only for the signed-in user). Publishing is a separate flag from status, with a public summary of up to 280 characters; rejected and duplicate requests auto-unpublish.
+
+### Review Queue
+
+PMs see every request as a compact Kanban card with rule-based gap indicators: Function "Not sure", timing unknown, a missing reference to existing work, or an open question. A drawer shows the summary, the original answers, related requests and a full activity history. PMs move cards by drag, keyboard or menu; each transition enforces what it needs -- a question for needs-info, a reason for rejection, an original for duplicates, a confirmed Function for approval. Approving assigns the request to the approving PM's queue.
+
+### Audit Trail
+
+PM corrections go to \`field_changes\` and are shown beside the originals, never on top of them. Every status change writes \`status_events\`. Every role change, admin action and vote removal writes \`audit_log\`, which admins can filter and export.
+
+### Optional AI
+
+Summaries, gap hints, related-request suggestions and Function suggestions run as background jobs (pg-boss) through a provider interface -- a mock provider for development and demos, the Anthropic API, or AWS Bedrock. Output lives only in its own table and is labelled AI in the UI. The application works fully with AI switched off.`,
+      },
+      {
+        heading: "The Hard Problems",
+        body: `### 1. Privacy -- One Request, Three Views
+
+A single request has to look different depending on who is reading it. The submitter sees everything they wrote. PMs and admins see everything. Employees browsing the board see only published requests, and only the answers that weren't marked private.
+
+The risky way to build that is one serializer with conditional field removal -- every new column becomes a potential leak. Instead, the employee-facing view is an allowlist: a dedicated serializer that names the fields it returns and only runs for published requests. Search for employees covers published requests and non-private text only. And because AI related-request results pass through the same \`authorize\` check as everything else, the model can't become a side door into requests the viewer shouldn't see.
+
+### 2. AI That Assists Without Deciding
+
+The PMs' rule was absolute: AI never sets status, Function, priority or visibility, never marks duplicates, and never guesses. That shaped every AI feature.
+
+Related-request suggestions are rules first: full-text and trigram search find candidates, and a shared ticket key is treated as a fact, matched without the model at all. The model only judges candidates it was given, and anything it returns that wasn't in the candidate list is dropped. Function suggestions for "Not sure" requests must quote both the request and the Function's definition; if either quote isn't found verbatim, the suggestion is discarded (with one retry) rather than shown. Everything lands in a separate insights table, labelled AI, for a PM to accept or ignore.
+
+Hosting was its own lesson. The first proof of concept ran a small local model to keep request text in-house. It worked, but the trade-offs were stark: the most accurate model took minutes per call on the available CPUs, and one candidate's licence ruled it out for internal production use. Production moved to a hosted model, and the local model was removed entirely -- with the provider interface meaning no feature code had to change.
+
+### 3. Messy Legacy Data Without Guessing
+
+The spreadsheet history -- roughly 280 submissions -- had to come across, but much of it didn't fit the new structure: missing titles, free-text timing, business and region values that didn't match any picklist.
+
+The import never fills a gap by inference. Requests without a title import as "Untitled" with a badge and a filter, not a generated title. Timing that can't be parsed becomes Unknown. Values outside the picklists are created as inactive items and flagged for review. The full original row is kept in a \`legacy_payload\` column so nothing is lost.
+
+The importer runs as a dry run first, reporting exactly what a commit would create, update or flag, then commits. It upserts by legacy id, so it can be re-run safely -- and when a PM has already edited an imported request, a re-import keeps their edit instead of overwriting it. Everything imports unpublished, so nothing from the old sheet becomes visible to employees until a PM decides it should.`,
+      },
+      {
+        heading: "Impact",
+        body: `| Area | Before | After |
+|---|---|---|
+| Intake | Google Form into a wide spreadsheet | Search-first portal with a short structured form |
+| Duplicates | Spotted manually, if at all | Search before submit; suggested matches PMs confirm or dismiss |
+| Visibility for employees | None after submitting | Published request board with status and upvotes |
+| PM review | Row-by-row reading in a spreadsheet | Kanban workbench with gap indicators and a review drawer |
+| Audit trail | None | Every status change, PM edit, role change and admin action recorded |
+| Legacy history | ~280 rows in a sheet | Imported with dry run, original rows preserved, unpublished by default |
+
+The prototype was completed through reports and admin, and handed over for a hardening phase. The bigger shift is structural: intake data is structured at the source, gaps are visible rather than buried, and every decision a PM makes leaves a record. The rules the PMs cared most about -- they decide, AI assists, private stays private -- are enforced by the system rather than by convention.`,
+      },
+      {
+        heading: "What I'd Do Differently",
+        body: `**Settle the AI hosting question before building on it.** The local-model proof of concept answered a real question -- could request text stay in-house? -- but it pulled time into model licences, CPU limits and resource caps that a hosted provider made irrelevant. The provider interface limited the cost, but deciding the hosting constraint on day one would have saved a detour.
+
+**Invented demo data from the first deploy.** Real legacy rows were useful for validating the importer, but they had no place in a shared prototype environment. Building the invented dataset first, and keeping real data on a local machine only, would have been the cleaner path from the start.`,
+      },
+      {
+        heading: "What's Next",
+        body: `**Hardening.** The remaining work is operational rather than functional: automated database backups, confirming the trust boundary on the SSO header, moving the per-container rate limit to something that holds across replicas, and the held major dependency upgrades.
+
+**Issue-tracker integration.** Today, approving a request records a ticket key that a PM pastes in by hand. Creating the ticket on approval was deliberately left out of the prototype's scope and is the obvious next step, alongside keeping status in sync between the two systems.`,
+      },
+    ],
+  },
+  {
+    number: "03",
     name: "SaaS License Monitor",
     slug: "saas-license-monitor",
     description:
@@ -247,7 +413,6 @@ Beyond that: automated data loading from platform APIs (removing the manual CSV 
     tags: ["BigQuery", "Fivetran", "Looker", "GCP", "SQL", "LookML"],
     github: "https://github.com/mahdeen-reza/saas-license-monitor",
     demo: "https://mahdeen-reza.github.io/saas-license-monitor",
-    featured: true,
     impact: "Replaced manual per-system checks with a single dashboard and automated daily alerting",
     cardTags: ["SQL", "BigQuery", "Looker", "Fivetran"],
     screenshot: "/projects/saas-license-monitor.png",
@@ -359,7 +524,7 @@ Phase 2 adds a different challenge: tools without a Fivetran connector and possi
     ],
   },
   {
-    number: "03",
+    number: "04",
     name: "SOX Access Review Controls",
     slug: "sox-access-review-controls",
     wideLayout: true,
@@ -555,7 +720,7 @@ Key design decision: the audit function is called *before* the enforcement funct
     ],
   },
   {
-    number: "04",
+    number: "05",
     name: "SaaS Renewal Operations",
     slug: "saas-renewal-operations",
     wideLayout: true,
