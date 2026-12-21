@@ -14,7 +14,7 @@ import ProjectCard from "@/components/ProjectCard";
 
 /* ── Metrics data ── */
 const METRICS = [
-  { value: "$500K+", label: "Systems rationalization savings", icon: "cost" as const },
+  { value: "$750K+", label: "Systems rationalization savings", icon: "cost" as const },
   { value: "100%", label: "SOX ITGC pass rate to date", icon: "compliance" as const },
   { value: "60+", label: "Systems portfolio managed", icon: "systems" as const },
   { value: "8%+", label: "License utilization lift", icon: "utilization" as const },
